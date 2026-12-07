@@ -22,7 +22,8 @@ import { maintenance } from './backup.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  if (config.https) app.set('trust proxy', false);
+  // Trust only a proxy running on this computer (127.0.0.1 / ::1), never addresses sent by remote clients.
+  app.set('trust proxy', config.trustProxy ? 'loopback' : false);
 
   app.use(helmet({
     contentSecurityPolicy: {

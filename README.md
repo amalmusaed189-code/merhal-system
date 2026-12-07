@@ -27,6 +27,28 @@ Other files:
 
 Manual commands: `npm run setup-db`, `npm start`, `npm test`, `npm run coverage`.
 
+## Run on macOS or Linux
+
+1. Install Node.js 24 LTS (or newer) and MySQL 8.4, and start MySQL.
+2. In a terminal, inside this folder:
+   ```
+   cp .env.example .env        # then edit .env: DB_PASSWORD and ADMIN_PASSWORD
+   npm ci --ignore-scripts
+   npm run setup-db            # creates the database (if missing), admin account and demo data
+   npm start                   # http://localhost:3000
+   ```
+3. `npm test` runs the automated tests and `npm run coverage` prints the coverage report (both use the separate database `Merhal_test`).
+
+## Share the site from this computer (optional)
+
+To let others open the site running on this computer, for example during a team review, use Cloudflare Tunnel:
+
+1. Install it once: `winget install --id Cloudflare.cloudflared` (Windows) or `brew install cloudflared` (macOS).
+2. In `.env` set `TRUST_PROXY=true` (each visitor is then counted separately in the login limit, FR02.3), then start the site.
+3. In a second window run `cloudflared tunnel --url http://127.0.0.1:3000` and share the `https://….trycloudflare.com` link it prints.
+
+The link works only while this computer, the site and the tunnel window are running, and it changes every time. Set `TRUST_PROXY=false` again when the tunnel is not used.
+
 ## Demo accounts (demo data only)
 
 All demo users have the password `MerhalDemo2026!`. The administrator uses `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `.env`.
@@ -77,11 +99,30 @@ src/modules/          one folder per SDD module:
    notifications/     in-app notifications
 src/tasks.js          background jobs (automatic rejection every minute, clean-up, daily backup)
 src/backup.js         backup set creation, retention and schedule (db/backup.js, db/restore.js run it by hand)
-public/               web pages: index.html, css/, js/ (views per user type), img/
+public/               web pages: index.html, css/, js/ (core, ui, i18n, views per user type), img/
+.prettierrc.json      code formatting settings (Prettier) used for the front-end files
 tests/                automated tests (node:test) with a separate test database
 uploads/images/       uploaded images (created at run time)
 logs/                 technical logs, kept 30 days
 ```
+
+## API overview (all under `/api`, JSON)
+
+Every request that changes data needs the `X-CSRF-Token` header (token from `GET /api/session`). Role checks are done on the server for every route.
+
+| Area | Routes | Who |
+|---|---|---|
+| Session and accounts (FR01, FR02) | `GET /session`, `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/reactivate`, `GET /account`, `POST /account/deactivate`, `/account/delete` | guest / logged in |
+| Discovery (FR03, FR04) | `GET /cities`, `/cities/:id`, `/content/:id`, `/search`, `/languages` | everyone |
+| Travel plans (FR05) | `GET, POST /plans`, `GET, PUT, DELETE /plans/:id`, `POST /plans/:id/items`, `PATCH, DELETE /plans/:id/items/:itemId` | user |
+| Favorites (FR06) | `GET, POST /favorites`, `DELETE /favorites/:contentId` | user |
+| Reviews (FR07) | `PUT, DELETE /content/:id/review`, `DELETE /content/:id/review/text` | user |
+| Guides and requests (FR08, FR09) | `GET /guides`, `/guides/:id`, `POST /requests`, `GET /my-requests`, `POST /my-requests/:id/cancel` | everyone / user |
+| Guide area (FR10 - FR13) | `GET /guide/dashboard`, `GET, PUT /guide/profile`, `GET, POST /guide/services`, `PUT, DELETE /guide/services/:id`, `GET, POST /guide/availability`, `PUT, DELETE /guide/availability/:id`, `GET /guide/requests`, `POST /guide/requests/:id/accept`, `/reject` | tour guide |
+| Administration (FR14, FR15) | `GET /admin/summary`, `GET, POST /admin/accounts`, `PATCH /admin/accounts/:id/username`, `POST /admin/accounts/:id/reset-password`, `/deactivate`, `/reactivate`, `DELETE /admin/accounts/:id`, `GET, POST /admin/cities`, `PUT, DELETE /admin/cities/:id`, `GET, POST /admin/content`, `GET, PUT, DELETE /admin/content/:id`, `GET /admin/reviews`, `POST /admin/reviews/:id/remove-text`, `GET /admin/moderation` | administrator |
+| Notifications | `GET /notifications`, `/notifications/unread-count`, `POST /notifications/:id/read`, `/notifications/read-all` | logged in |
+
+Errors are returned as `{ "error": { "code", "params", "fields" } }`; the page shows the message in the chosen language. Server errors never include SQL or stack traces (decision 33).
 
 ## Documented deviations
 

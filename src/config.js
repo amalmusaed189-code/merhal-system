@@ -7,6 +7,9 @@ export const config = {
   // HTTPS=true marks the session cookie as Secure (required on the HTTPS server).
   // On a local http://localhost demo it stays false, otherwise the browser would drop the cookie.
   https: env.HTTPS === 'true',
+  // TRUST_PROXY=true only when the site is opened through a local proxy or tunnel (for example Cloudflare Tunnel):
+  // the real visitor address is then read from X-Forwarded-For, so the login limit counts each visitor separately.
+  trustProxy: env.TRUST_PROXY === 'true',
   sessionSecret: env.SESSION_SECRET || '',
   db: {
     host: env.DB_HOST || '127.0.0.1',

@@ -5,6 +5,14 @@ import { createApp } from './app.js';
 import { startTasks } from './tasks.js';
 import { log } from './lib/log.js';
 
+// Safety net: an unexpected error is written to the technical log instead of stopping the site without a trace.
+process.on('unhandledRejection', (e) => log.error('unhandled_rejection', { message: e && e.message }));
+process.on('uncaughtException', (e) => {
+  log.error('uncaught_exception', { message: e && e.message, stack: e && e.stack });
+  console.error('Unexpected error. The server stopped; details are in the logs folder. Start it again with start.bat.');
+  process.exit(1);
+});
+
 if (!config.sessionSecret || config.sessionSecret.length < 32) {
   console.error('SESSION_SECRET is missing in .env (run setup first).');
   process.exit(1);
