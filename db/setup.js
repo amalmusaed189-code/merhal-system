@@ -16,8 +16,15 @@ const DB = env.DB_NAME || 'Merhal1';
 if (!/^[A-Za-z0-9_]+$/.test(DB)) throw new Error('Invalid DB_NAME');
 
 // 1. secrets: SESSION_SECRET (sessions) and BACKUP_KEY (backup encryption), created once in .env
+// On a hosting platform there is no .env file: secrets come from the platform's variables instead.
+const HOSTED = !fs.existsSync('.env');
 function ensureSecret(name, bytes, ok) {
   if (ok(env[name] || '')) return;
+  if (HOSTED) {
+    if (name === 'SESSION_SECRET') throw new Error('Set SESSION_SECRET (at least 32 characters) in the hosting variables.');
+    console.log(`- ${name} not set: automatic backups are off on this server`);
+    return;
+  }
   const secret = crypto.randomBytes(bytes).toString('hex');
   let text = fs.existsSync('.env') ? fs.readFileSync('.env', 'utf8') : '';
   const re = new RegExp('^' + name + '=.*$', 'm');
@@ -35,7 +42,8 @@ if ((env.ADMIN_PASSWORD || '').startsWith('change_this')) throw new Error('Open 
 const conn = await mysql.createConnection({
   host: env.DB_HOST || '127.0.0.1', port: Number(env.DB_PORT) || 3306, user: env.DB_USER || 'root',
   password: env.DB_PASSWORD || '', multipleStatements: true, charset: 'utf8mb4', dateStrings: true,
-  allowPublicKeyRetrieval: ['127.0.0.1', 'localhost', '::1'].includes(env.DB_HOST || '127.0.0.1') // local database only
+  // local database, or the host's private network when DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true
+  allowPublicKeyRetrieval: env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true' || ['127.0.0.1', 'localhost', '::1'].includes(env.DB_HOST || '127.0.0.1')
 });
 await conn.query("SET time_zone = '+03:00'");
 
@@ -55,7 +63,14 @@ if (!dbs.length) {
   console.log(`- Database ${DB} already exists`);
 }
 await conn.query(`USE \`${DB}\``);
-const [[{ n: tables }]] = await conn.query('SELECT COUNT(*) n FROM information_schema.tables WHERE table_schema = ?', [DB]);
+let [[{ n: tables }]] = await conn.query('SELECT COUNT(*) n FROM information_schema.tables WHERE table_schema = ?', [DB]);
+if (tables === 0) {
+  // An empty database made by a hosting platform: create the 19 tables inside it (same team schema).
+  const sql = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8').replace(/Create database Merhal1;/i, '').replace(/use Merhal1;/i, '');
+  await conn.query(sql);
+  tables = 19;
+  console.log(`- 19 tables created in the empty database ${DB} from db/schema.sql`);
+}
 if (tables < 19) throw new Error(`Database ${DB} has only ${tables} tables; expected 19.`);
 
 // 3 + 4. first run: admin + demo data

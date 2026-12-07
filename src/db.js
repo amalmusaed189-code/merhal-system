@@ -11,8 +11,8 @@ export const pool = mysql.createPool({
   timezone: '+03:00',
   decimalNumbers: true,
   // After a MySQL restart the caching_sha2_password login needs the server's RSA key.
-  // Allowed only for a database on this same computer (no network in between).
-  allowPublicKeyRetrieval: ['127.0.0.1', 'localhost', '::1'].includes(config.db.host)
+  // Allowed for a database on this same computer, or on the host's private network when DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true.
+  allowPublicKeyRetrieval: config.dbKeyRetrieval || ['127.0.0.1', 'localhost', '::1'].includes(config.db.host)
 });
 
 // Every new connection uses Saudi time (UTC+3) and READ COMMITTED (decision 23).

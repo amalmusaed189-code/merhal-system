@@ -9,7 +9,10 @@ export const config = {
   https: env.HTTPS === 'true',
   // TRUST_PROXY=true only when the site is opened through a local proxy or tunnel (for example Cloudflare Tunnel):
   // the real visitor address is then read from X-Forwarded-For, so the login limit counts each visitor separately.
-  trustProxy: env.TRUST_PROXY === 'true',
+  // TRUST_PROXY=<number> on a hosting platform: number of proxies in front of the app (Railway: 1).
+  trustProxy: env.TRUST_PROXY === 'true' ? 'loopback' : /^\d+$/.test(env.TRUST_PROXY || '') ? Number(env.TRUST_PROXY) : false,
+  // true on a hosting platform whose MySQL is reached over its private network (see README "Deploy online")
+  dbKeyRetrieval: env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true',
   sessionSecret: env.SESSION_SECRET || '',
   db: {
     host: env.DB_HOST || '127.0.0.1',

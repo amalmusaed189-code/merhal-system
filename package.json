@@ -1,6 +1,6 @@
 {
   "name": "merhal",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "description": "Merhal - Saudi tourism website (CSC 305 team project, IAU)",
   "type": "module",
   "private": true,
@@ -8,12 +8,13 @@
     "node": ">=24"
   },
   "scripts": {
-    "setup-db": "node --env-file=.env db/setup.js",
-    "start": "node --env-file=.env src/server.js",
-    "test": "node --env-file=.env --test --test-concurrency=1 \"tests/*.test.js\"",
-    "coverage": "node --env-file=.env --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" \"tests/*.test.js\"",
-    "backup": "node --env-file=.env db/backup.js",
-    "restore": "node --env-file=.env db/restore.js"
+    "setup-db": "node --env-file-if-exists=.env db/setup.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "start:hosted": "node db/setup.js && node src/server.js",
+    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 \"tests/*.test.js\"",
+    "coverage": "node --env-file-if-exists=.env --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" \"tests/*.test.js\"",
+    "backup": "node --env-file-if-exists=.env db/backup.js",
+    "restore": "node --env-file-if-exists=.env db/restore.js"
   },
   "dependencies": {
     "argon2": "^0.44.0",
