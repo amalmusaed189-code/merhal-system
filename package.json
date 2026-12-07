@@ -1,0 +1,36 @@
+{
+  "name": "merhal",
+  "version": "1.0.0",
+  "description": "Merhal - Saudi tourism website (CSC 305 team project, IAU)",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "setup-db": "node --env-file=.env db/setup.js",
+    "start": "node --env-file=.env src/server.js",
+    "test": "node --env-file=.env --test --test-concurrency=1 \"tests/*.test.js\"",
+    "coverage": "node --env-file=.env --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" \"tests/*.test.js\"",
+    "backup": "node --env-file=.env db/backup.js",
+    "restore": "node --env-file=.env db/restore.js"
+  },
+  "dependencies": {
+    "argon2": "^0.44.0",
+    "express": "^5.3.0",
+    "express-mysql-session": "^3.0.3",
+    "express-rate-limit": "^8.7.5",
+    "express-session": "1.18",
+    "express-validator": "^7.3.2",
+    "file-type": "^21.3.4",
+    "helmet": "^8.3.0",
+    "multer": "^2.5.0",
+    "mysql2": "^3.26.1",
+    "sharp": "^0.35.6"
+  },
+  "overrides": {
+    "express-mysql-session": {
+      "mysql2": "$mysql2"
+    }
+  }
+}

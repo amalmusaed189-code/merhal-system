@@ -1,0 +1,96 @@
+# Merhal – Saudi Tourism Website
+
+CSC 305 team project (IAU, Semester 1 2026/2027). Implementation of FR01–FR15 as defined in the SRS, refined by the SDD (business rules FRxx.n) and the approved team decisions.
+
+## Technology (decision 20)
+
+| Layer | Technology |
+|---|---|
+| Presentation | HTML5, CSS3, Vanilla JavaScript (single page, hash routes) |
+| Application | Node.js 24 LTS (also runs on newer versions), Express 5 |
+| Data | MySQL 8.4, InnoDB, team schema `Merhal1` (19 tables, SDD 6.1), unchanged |
+| Libraries | express, mysql2, argon2, express-session, express-mysql-session, express-validator, express-rate-limit, multer, helmet, file-type, sharp |
+
+## Run on Windows (one command)
+
+1. MySQL 8.4 must be running (Windows service) and Node.js must be installed.
+2. Double-click **`start.bat`**.
+   - First run only: it creates `.env` and opens it in Notepad. Write the MySQL root password in `DB_PASSWORD` and choose an administrator password (12–64 characters) in `ADMIN_PASSWORD`, save, close Notepad and double-click `start.bat` again.
+   - It installs the libraries (`npm ci`, first run only), creates the database from `db/schema.sql` if it does not exist, creates the administrator account and loads the demo data (only when the database has no accounts yet), starts the server and opens http://localhost:3000.
+3. Keep the black window open while using the site. `Ctrl+C` stops it.
+
+Other files:
+- `reset-database.bat` deletes all data and loads the demo data again.
+- `backup-now.bat` makes a backup set immediately (the same as the automatic daily backup).
+- `restore-backup.bat` restores the latest backup set (stop the website first).
+- `run-tests.bat` runs the automated tests on a separate database `Merhal_test` and prints the line-coverage report (STS 5.8, target ≥ 75 %).
+
+Manual commands: `npm run setup-db`, `npm start`, `npm test`, `npm run coverage`.
+
+## Demo accounts (demo data only)
+
+All demo users have the password `MerhalDemo2026!`. The administrator uses `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `.env`.
+
+| Username | Type | Notes |
+|---|---|---|
+| sara_user, fahad_traveler, omar_explorer | Registered User | Sara has plans, favorites, requests, notifications |
+| guide_noura, guide_khalid, guide_lama | Tour Guide | complete profiles, services, availability |
+| new_guide | Tour Guide | profile not created yet (FR10 first-login flow) |
+| rana_away | Registered User | deactivated by herself (reactivation on login) |
+| blocked_user | Registered User | deactivated by the administrator |
+
+## Backup and recovery (SDD 3.5.3, NFR-R02, NFR-R07)
+
+- Every day at **02:00 Saudi time**, while the server is running, one backup set is created: a `mysqldump` of the database plus all uploaded images, compressed and encrypted (AES-256-GCM) with `BACKUP_KEY`.
+- Sets are written to `BACKUP_DIR` (default `../merhal_backups`, outside the project folder). The latest **7** successful sets are kept; older sets are removed only after a new set succeeds. Each run is recorded in `backup-log.jsonl`.
+- During the few seconds of a backup, changes through the website wait (HTTP 503 message) so the database and images match.
+- Critical changes (account deletion/deactivation/reactivation, password resets, request status changes, content deletion, moderation) are also written to an encrypted recovery change log in `BACKUP_DIR/changes`.
+- Restore: `restore-backup.bat` replaces the database and images, clears all sessions (everyone logs in again) and lists the critical changes recorded after the backup for manual reconciliation.
+- **Keep a copy of `BACKUP_KEY` from `.env` in a safe place.** Without it the backups cannot be opened.
+- `mysqldump.exe` is found in `C:\Program Files\MySQL\MySQL Server 8.4\bin`; set `MYSQL_BIN` in `.env` if MySQL is installed elsewhere.
+
+## Folder structure
+
+```
+start.bat, reset-database.bat, run-tests.bat, backup-now.bat, restore-backup.bat   one-click scripts for Windows
+.env.example          settings template (copied to .env; .env is never shared)
+db/schema.sql         team schema (copy of Merhal_schema_clean.sql)
+db/setup.js           creates database, administrator and demo data
+db/seed-demo.js       demo data (Arabic content, Wikimedia Commons photos)
+data/common-passwords.txt   SecLists 10k-most-common.txt (MIT licence)
+src/server.js         starts the web server
+src/app.js            Express app: security headers, sessions, CSRF, routes, static files
+src/config.js         settings from .env and fixed business limits
+src/db.js             MySQL connection pool and transaction helper
+src/middleware/       session store, login/role checks, CSRF, error handler
+src/lib/              passwords (Argon2id), validation, images, time, notifications, logs
+src/modules/          one folder per SDD module:
+   accounts/          FR01, FR02 (+ lifecycle.js: deactivate / reactivate / delete rules)
+   discovery/         FR03, FR04
+   plans/             FR05
+   favorites/         FR06
+   reviews/           FR07
+   guides/            FR08 (search, public profiles)
+   requests/          FR09 (+ scheduling.js: coverage, overlap, automatic rejection)
+   guide/             FR10 - FR13 (profile, services, availability, received requests)
+   admin/             FR14, FR15
+   notifications/     in-app notifications
+src/tasks.js          background jobs (automatic rejection every minute, clean-up, daily backup)
+src/backup.js         backup set creation, retention and schedule (db/backup.js, db/restore.js run it by hand)
+public/               web pages: index.html, css/, js/ (views per user type), img/
+tests/                automated tests (node:test) with a separate test database
+uploads/images/       uploaded images (created at run time)
+logs/                 technical logs, kept 30 days
+```
+
+## Documented deviations
+
+| Item | Implementation | Reason |
+|---|---|---|
+| Secure cookie flag | On only when `HTTPS=true` | The local demo runs on http://localhost; browsers drop Secure cookies there. Set `HTTPS=true` on an HTTPS server. |
+| Availability coverage | A request may be covered by one period or consecutive periods without gaps | SDD FR09.5 / FR12.5 and STS TC-65(b); decision 13 mentions a single period (conflict left to the team). |
+| Content language | Stored in Arabic; interface in Arabic and English | Schema unchanged (amal, 5 Dec 2026). |
+| Backup scheduling and storage | Runs inside the Node.js server (only while it is running); stored in a separate folder, encrypted | SDD plans a Linux server with systemd and separate encrypted storage. On the Windows demo laptop, use another drive or USB disk for `BACKUP_DIR` where possible. |
+| Notification text | Stored as a message key + values (JSON) in `notifications.message` | Shown in the reader's chosen language. |
+
+Images: Wikimedia Commons photos with credits on the "Image credits" page; some original illustrations are marked as such.

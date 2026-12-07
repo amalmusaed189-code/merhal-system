@@ -1,0 +1,7 @@
+node_modules/
+.env
+logs/
+uploads/temp/
+uploads/images/
+coverage/
+merhal_backups/
