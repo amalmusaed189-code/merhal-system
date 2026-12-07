@@ -49,6 +49,33 @@ To let others open the site running on this computer, for example during a team 
 
 The link works only while this computer, the site and the tunnel window are running, and it changes every time. Set `TRUST_PROXY=false` again when the tunnel is not used.
 
+## Deploy online (Railway)
+
+The repository contains `railway.json` (start command `npm run start:hosted`: database setup, then the server).
+
+1. On railway.com create a project, add **Database > MySQL**, then add **GitHub Repository** (this repository).
+2. In the web service, open **Variables > Raw Editor** and set:
+   ```
+   HOST=0.0.0.0
+   HTTPS=true
+   TRUST_PROXY=1
+   NODE_ENV=production
+   DB_HOST=${{MySQL.MYSQLHOST}}
+   DB_PORT=${{MySQL.MYSQLPORT}}
+   DB_USER=${{MySQL.MYSQLUSER}}
+   DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
+   DB_NAME=${{MySQL.MYSQLDATABASE}}
+   DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true
+   ADMIN_USERNAME=admin_merhal
+   ADMIN_PASSWORD=<12-64 characters>
+   SEED_DEMO=true
+   SESSION_SECRET=<at least 32 random characters>
+   ```
+3. **Settings > Networking > Generate Domain** gives the public `https://….up.railway.app` link.
+4. Optional: add a **Volume** to the web service mounted at `/app/uploads` so uploaded images survive redeploys.
+
+On the first start the 19 tables are created in the empty Railway database and the demo data is loaded. There is no `.env` file on the host; secrets live only in the Railway variables. The automatic daily backup is off there (no `BACKUP_KEY`, no `mysqldump`); the hosted database is separate from any local database.
+
 ## Demo accounts (demo data only)
 
 All demo users have the password `MerhalDemo2026!`. The administrator uses `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `.env`.
